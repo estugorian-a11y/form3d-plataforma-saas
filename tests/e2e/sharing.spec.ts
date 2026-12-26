@@ -149,7 +149,8 @@ test("signing in and out, wrong passwords and revoked devices", async ({ page, b
   await laptop.getByLabel("Work email").fill(email);
   await laptop.getByLabel("Password").fill(PASSWORD);
   await laptop.getByRole("button", { name: "Sign in" }).click();
-  await laptop.waitForURL(`**${workspace}/projects`);
+  // Compared by path: the sign-in address also ends in this one, as its `next` parameter.
+  await laptop.waitForURL((url) => url.pathname === `${workspace}/projects`);
 
   await page.goto(`${workspace}/settings/security`);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
