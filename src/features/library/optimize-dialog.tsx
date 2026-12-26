@@ -11,7 +11,7 @@ import { formatBytes, formatNumber } from "@/utils/format";
 import { PropertyRow } from "../configurator/property";
 import { addModelVersion } from "./actions";
 import { optimizeGlb, statsAfter, type OptimizeOptions } from "./optimize";
-import { ModelFileError } from "./read-model";
+import { ModelFileError } from "./read-model-error";
 import { uploadAsset, UploadError } from "./upload";
 
 /** Shrinks a model file. The result becomes a new version, so the original stays available. */
@@ -34,6 +34,7 @@ export function OptimizeDialog({ model, versionId, workspaceId, onClose, onOptim
       if (!response.ok) throw new ModelFileError("Unable to load this model.");
       setResult(await optimizeGlb(new Uint8Array(await response.arrayBuffer()), options));
     } catch (reason) {
+      console.error("Optimisation failed", reason);
       setError(reason instanceof ModelFileError ? reason.message : "Unable to optimise this model.");
     }
     setStep("idle");

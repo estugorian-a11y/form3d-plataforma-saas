@@ -12,6 +12,12 @@ const config = [
       eqeqeq: ["error", "always", { null: "ignore" }],
     },
   },
+  {
+    // Three.js objects are mutable by design: the renderer updates materials, cameras and matrices in place, inside effects
+    // and frame callbacks, precisely to avoid React renders. The rule cannot tell those from React values.
+    files: ["src/features/scene/render/**", "src/features/editor/scene-tools.tsx"],
+    rules: { "react-hooks/immutability": "off" },
+  },
 ];
 
 export default config;

@@ -6,7 +6,7 @@ import { AppError, notFound } from "@/lib/result";
 import { assertCan, type Actor } from "../authz";
 import { recordActivity } from "./activity";
 import { modelStatsSchema } from "./model-stats";
-import { assertAssetsOwned, assetUsage, destroyAsset, destroyAssetById, storeThumbnail, toJson } from "./assets";
+import { assertAssetsOwned, assetUsage, destroyAsset, destroyAssetById, storeThumbnail } from "./assets";
 
 export type { ModelStats } from "./model-stats";
 

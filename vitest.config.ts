@@ -20,7 +20,9 @@ export default defineConfig({
           environment: "node",
           globalSetup: ["tests/integration/global-setup.ts"],
           setupFiles: ["tests/integration/setup.ts"],
+          // One database per worker, see tests/integration/env.ts. Runs after the unit tests.
           maxWorkers: 4,
+          sequence: { groupOrder: 1 },
         },
       },
     ],

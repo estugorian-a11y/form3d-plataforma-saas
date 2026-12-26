@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Box3, NeutralToneMapping, PCFShadowMap, Vector3, type Object3D, type WebGLRenderer } from "three";
 import type { SceneDocument } from "../document/schema";
 import { measure } from "./bounds";
-import { CameraRig, DEFAULT_FOV, DEFAULT_VIEW, type CameraApi } from "./camera-rig";
+import { CameraRig, DEFAULT_FOV, DEFAULT_VIEW, fitDistance, type CameraApi } from "./camera-rig";
 import { SceneContext, type SceneContextValue } from "./context";
 import { ObjectChildren } from "./objects";
 import { Stage, type StageBounds } from "./stage";
@@ -15,8 +15,8 @@ const AmbientOcclusion = lazy(() => import("./ambient-occlusion"));
 export interface ViewportApi extends CameraApi {
   /** Frames the whole scene, or the given objects. */
   frame: (objectIds?: string[], options?: Parameters<CameraApi["fit"]>[1]) => void;
-  /** Renders the current view, without helpers, as an image. */
-  capture: (options?: { width?: number; height?: number; type?: string; quality?: number }) => Promise<Blob | null>;
+  /** Renders the current view, without helpers, as an image. With `fit`, the product fills the picture. */
+  capture: (options?: { width?: number; height?: number; type?: string; quality?: number; fit?: boolean }) => Promise<Blob | null>;
   getNode: (objectId: string) => Object3D | undefined;
   getScene: () => Object3D | null;
 }
@@ -123,7 +123,7 @@ function Scene({ document: doc, root, nodes, camera, apiRef, view = DEFAULT_VIEW
         const box = targets.reduce((total, node) => total.union(measure(node)), new Box3());
         camera.current?.fit(box, options);
       },
-      async capture({ width = 960, height = 720, type = "image/webp", quality = 0.86 } = {}) {
+      async capture({ width = 960, height = 720, type = "image/webp", quality = 0.86, fit = false } = {}) {
         if (!("isPerspectiveCamera" in threeCamera)) return null;
         const hidden: Object3D[] = [];
         scene.traverse((node) => {
@@ -132,6 +132,14 @@ function Scene({ document: doc, root, nodes, camera, apiRef, view = DEFAULT_VIEW
         hidden.forEach((node) => (node.visible = false));
         const shot = threeCamera.clone();
         shot.aspect = width / height;
+        const box = fit && root.current ? measure(root.current) : null;
+        if (box && !box.isEmpty() && camera.current) {
+          const { target } = camera.current.read();
+          const facing = shot.position.clone().sub(new Vector3(...target).multiplyScalar(0.001)).normalize();
+          const centre = box.getCenter(new Vector3());
+          shot.position.copy(centre).addScaledVector(facing, fitDistance(box, facing, shot.fov, shot.aspect, 1.14));
+          shot.lookAt(centre);
+        }
         shot.updateProjectionMatrix();
         const ratio = gl.getPixelRatio();
         gl.setPixelRatio(1);
@@ -264,7 +272,8 @@ export function Viewport(props: ViewportProps) {
   };
 
   return (
-    <div className={className} role="application" aria-label={label}>
+    // Its own stacking context, so labels drawn over the canvas stay below the panels around it.
+    <div className={className} style={{ isolation: "isolate" }} role="application" aria-label={label}>
       {lost ? (
         failure(restart)
       ) : (

@@ -95,7 +95,8 @@ export function useSpecMaterial(spec: MaterialSpec, uvInMetres: boolean): MeshPh
     material.sheenColor = new Color(spec.color).lerp(new Color("#ffffff"), 0.35);
     material.opacity = glass ? 1 : spec.opacity;
     material.transparent = !glass && spec.opacity < 1;
-    material.transmission = glass ? 1 - spec.opacity : 0;
+    // Squared, because even a little diffuse white makes clear glass look like milk.
+    material.transmission = glass ? 1 - spec.opacity ** 2 : 0;
     material.ior = 1.5;
     // Large softboxes would otherwise turn clear panes milky.
     material.specularIntensity = glass ? 0.45 : 1;

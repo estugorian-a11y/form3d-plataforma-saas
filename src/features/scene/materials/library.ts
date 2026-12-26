@@ -188,6 +188,7 @@ export function describeMaterial(spec: MaterialSpec): string {
   if (!found) return spec.name;
   if (spec.name !== found.label) return spec.name;
   const swatch = found.colors.find((c) => c.color.toLowerCase() === spec.color.toLowerCase());
+  if (swatch?.name === found.label) return found.label;
   return `${found.label}, ${swatch ? swatch.name : spec.color}`;
 }
 

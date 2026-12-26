@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, ChevronRight, Component, Eye, EyeOff, Folder, Layers, Lock, Shapes, Sparkle, TriangleAlert, Unlock, Upload } from "lucide-react";
+import { Box, ChevronRight, Component, Eye, EyeOff, Folder, Layers, Lock, Shapes, TriangleAlert, Type, Unlock, Upload } from "lucide-react";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button, buttonClass, IconButton } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/controls";
@@ -362,7 +362,7 @@ function Library({ onAdded }: { onAdded: () => void }) {
           </Button>
           <Tooltip label="Generate a model from text">
             <IconButton label="Generate a model from text" variant="secondary" onClick={() => openDialog({ type: "generate" })}>
-              <Sparkle />
+              <Type />
             </IconButton>
           </Tooltip>
         </div>

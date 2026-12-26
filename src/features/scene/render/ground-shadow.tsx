@@ -76,7 +76,7 @@ function createPass() {
 export function GroundShadow({ root, radius, reach, opacity }: { root: RefObject<Object3D | null>; radius: number; reach: number; opacity: number }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
-  const pass = useMemo(createPass, []);
+  const pass = useMemo(() => createPass(), []);
   const plane = useMemo(() => new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), []);
   const material = useMemo(() => new MeshBasicMaterial({ map: pass.a.texture, transparent: true, depthWrite: false, toneMapped: false }), [pass]);
   const last = useRef(0);

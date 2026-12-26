@@ -32,6 +32,22 @@ const direction = ([azimuth, elevation]: [number, number]) => {
   return new Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
 };
 
+/** How far back a camera has to be to see a whole box. Uses its projected corners rather than a sphere, so wide products fill the frame. */
+export function fitDistance(box: Box3, facing: Vector3, fov: number, aspect: number, margin: number): number {
+  const target = box.getCenter(new Vector3());
+  const right = new Vector3().crossVectors(new Vector3(0, 1, 0), facing).normalize();
+  const up = new Vector3().crossVectors(facing, right);
+  const tanV = Math.tan(MathUtils.degToRad(fov / 2));
+  const tanH = tanV * aspect;
+  let distance = 0.001;
+  for (let i = 0; i < 8; i++) {
+    const corner = new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(target);
+    const depth = corner.dot(facing);
+    distance = Math.max(distance, depth + (Math.abs(corner.dot(right)) * margin) / tanH, depth + (Math.abs(corner.dot(up)) * margin) / tanV);
+  }
+  return distance;
+}
+
 export function CameraRig({
   ref,
   fov,
@@ -95,17 +111,7 @@ export function CameraRig({
         if (box.isEmpty() || !controls.current) return;
         const target = box.getCenter(new Vector3());
         const facing = view ? direction(view) : camera.position.clone().sub(controls.current.target).normalize();
-        // Fit the projected corners rather than a sphere, so wide products fill the frame.
-        const right = new Vector3().crossVectors(new Vector3(0, 1, 0), facing).normalize();
-        const up = new Vector3().crossVectors(facing, right);
-        const tanV = Math.tan(MathUtils.degToRad(camera.fov / 2));
-        const tanH = tanV * camera.aspect;
-        let distance = 0.001;
-        for (let i = 0; i < 8; i++) {
-          const corner = new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(target);
-          const depth = corner.dot(facing);
-          distance = Math.max(distance, depth + (Math.abs(corner.dot(right)) * margin) / tanH, depth + (Math.abs(corner.dot(up)) * margin) / tanV);
-        }
+        const distance = fitDistance(box, facing, camera.fov, camera.aspect, margin);
         go(target.clone().addScaledVector(facing, distance), target, camera.fov, instant);
       },
       apply(state, instant = false) {

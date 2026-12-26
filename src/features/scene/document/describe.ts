@@ -1,4 +1,4 @@
-import { describeMaterial } from "../materials/library";
+import { describeMaterial, findVariant } from "../materials/library";
 import type { MaterialSpec } from "../materials/spec";
 import { availableParams, availableSlots } from "../rules";
 import { getTemplate } from "../templates";
@@ -19,8 +19,9 @@ export interface Attribute {
 }
 
 const materialAttribute = (key: string, object: string, label: string, spec: MaterialSpec): Attribute => {
+  const usualScale = findVariant(spec.category, spec.variant)?.spec.textureScale ?? 1;
   const extras = [
-    spec.textureScale !== 1 && `scale ${spec.textureScale}`,
+    spec.textureScale !== usualScale && `scale ${spec.textureScale}`,
     spec.mapAssetId && "custom texture",
     spec.normalMapAssetId && "custom normal map",
   ].filter(Boolean);

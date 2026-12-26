@@ -69,7 +69,7 @@ export function ViewsChart({ days }: { days: { date: string; views: number }[] }
           ))}
           {days.map((item, i) =>
             i % step === 0 ? (
-              <text key={item.date} x={x(i)} y={HEIGHT - 8} textAnchor={i === 0 ? "start" : "middle"} fontSize={11} fill="var(--ink-3)">
+              <text key={item.date} x={x(i)} y={HEIGHT - 8} textAnchor={i === 0 ? "start" : i === days.length - 1 ? "end" : "middle"} fontSize={11} fill="var(--ink-3)">
                 {label(item.date)}
               </text>
             ) : null,

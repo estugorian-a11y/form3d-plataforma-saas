@@ -149,7 +149,7 @@ export function LengthRow({ label, mm, min, max, unit, onChange }: { label: stri
         {label}
       </label>
       <div className="flex items-center gap-2.5">
-        <Slider label={label} value={Math.min(max, Math.max(min, mm))} min={min} max={max} step={step} onChange={onChange} aria-valuetext={formatLength(mm, unit)} />
+        <Slider label={label} value={Math.min(max, Math.max(min, mm))} min={min} max={max} step={step} onChange={onChange} valueText={formatLength(mm, unit)} />
         <LengthInput id={id} label={label} mm={mm} unit={unit} min={min} max={max} onChange={onChange} className="w-21 shrink-0" />
       </div>
     </div>

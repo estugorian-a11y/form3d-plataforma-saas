@@ -1,5 +1,7 @@
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { db } from "@/db/client";
 import { effectivePlan } from "@/server/authz";
 import { readWebhook, storeSubscription } from "@/server/billing";
@@ -33,7 +35,22 @@ describe("accounts", () => {
     expect(() => account.signUpSchema.parse({ ...input, password: "short" })).toThrow();
   });
 
-  it("resets a password once per link and signs out every device", async () => {
+  it("changes a password with the emailed link, once, and signs out every device", async () => {
+    const user = await makeUser();
+    await db.session.create({ data: { userId: user.id, sessionToken: "s", expires: new Date(Date.now() + 1e6) } });
+    await account.requestPasswordReset(user.email, "ip");
+    // Without a mail service, development messages are written to disk.
+    const outbox = path.join(process.env.STORAGE_LOCAL_DIR!, "outbox");
+    const mail = (await readdir(outbox)).find((file) => file.includes(user.email))!;
+    const token = /token=([\w-]+)/.exec(await readFile(path.join(outbox, mail), "utf8"))![1]!;
+    await account.resetPassword({ token, password: "a brand new password" });
+    const { passwordHash } = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(await verifyPassword("a brand new password", passwordHash)).toBe(true);
+    expect(await db.session.count()).toBe(0);
+    await expect(account.resetPassword({ token, password: "another password" })).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+
+  it("does not accept the stored hash as a reset link, or reveal who has an account", async () => {
     const user = await makeUser();
     await db.session.create({ data: { userId: user.id, sessionToken: "s", expires: new Date(Date.now() + 1e6) } });
     await account.requestPasswordReset(user.email, "ip");
@@ -175,7 +192,11 @@ describe("billing", () => {
   const subscription = (workspaceId: string, status: string, price = "price_business") =>
     ({ id: "sub_1", status, customer: "cus_1", cancel_at_period_end: false, metadata: { workspaceId }, items: { data: [{ price: { id: price }, current_period_end: 1_900_000_000 }] } }) as unknown as Stripe.Subscription;
 
-  it("rejects unsigned webhooks", () => {
+  it("accepts webhooks signed by Stripe and rejects others", () => {
+    const payload = JSON.stringify({ id: "evt_1", object: "event", type: "customer.subscription.updated", data: { object: {} } });
+    const header = new Stripe("sk_test_placeholder").webhooks.generateTestHeaderString({ payload, secret: "whsec_placeholder" });
+    expect(readWebhook(payload, header).id).toBe("evt_1");
+    expect(() => readWebhook(payload.replace("evt_1", "evt_2"), header)).toThrow(/signature/);
     expect(() => readWebhook("{}", "t=1,v1=bad")).toThrow(/signature/);
   });
 

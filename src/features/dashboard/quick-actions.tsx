@@ -11,7 +11,7 @@ export function QuickActions() {
   return (
     <>
       {can("members:manage") && (
-        <Link href={`${base}/team?invite=1`} className={buttonClass({ variant: "ghost" })}>
+        <Link href={`${base}/team?invite=1`} className={buttonClass({ variant: "ghost" }, "max-sm:hidden")}>
           <UserPlus />
           Invite
         </Link>

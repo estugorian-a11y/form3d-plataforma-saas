@@ -12,7 +12,8 @@ import { formatLength, type LengthUnit } from "../scene/units";
 import { addModelVersion, createModel } from "./actions";
 import { scaleGlb } from "./glb";
 import { renderModelThumbnail } from "./model-thumbnail";
-import { ModelFileError, readModelFiles, type ReadModel } from "./read-model";
+import { readModelFiles, type ReadModel } from "./read-model";
+import { ModelFileError } from "./read-model-error";
 import { putThumbnail, uploadAsset, UploadError } from "./upload";
 
 const UNIT_IN_METRES = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254 } as const;

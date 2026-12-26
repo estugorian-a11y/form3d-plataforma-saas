@@ -14,6 +14,7 @@ import { loadModel, type LoadedModel, type LoadedPart } from "./load-model";
 import { buildLevels, type Level } from "./lod";
 import { useSpecMaterial } from "./material";
 
+const ORIGIN: Vec3 = [0, 0, 0];
 const metres = (v: Vec3): Vec3 => [v[0] * MM, v[1] * MM, v[2] * MM];
 const radians = (v: Vec3): Vec3 => [MathUtils.degToRad(v[0]), MathUtils.degToRad(v[1]), MathUtils.degToRad(v[2])];
 
@@ -64,8 +65,9 @@ function TemplateMesh({ mesh, geometry, spec }: { mesh: MeshSpec; geometry: Buff
     <mesh
       geometry={geometry}
       material={material}
-      position={mesh.position ? metres(mesh.position) : undefined}
-      rotation={mesh.rotation ? radians(mesh.rotation) : undefined}
+      // Always explicit: a mesh is reused when options change, and an absent value would leave the previous one in place.
+      position={metres(mesh.position ?? ORIGIN)}
+      rotation={radians(mesh.rotation ?? ORIGIN)}
       castShadow={solid}
       receiveShadow={solid}
     />
@@ -138,7 +140,7 @@ export function specFromMaterial(input: Material | Material[]): MaterialSpec {
     color: `#${standard?.color.getHexString() ?? "cccccc"}`,
     roughness: standard?.roughness ?? 0.6,
     metalness: standard?.metalness ?? 0,
-    opacity: physical?.transmission ? Math.max(0.05, 1 - physical.transmission) : Math.max(0.05, material?.opacity ?? 1),
+    opacity: physical?.transmission ? Math.max(0.05, Math.sqrt(1 - physical.transmission)) : Math.max(0.05, material?.opacity ?? 1),
     clearcoat: physical?.clearcoat ?? 0,
     sheen: physical?.sheen ?? 0,
     pattern: "none",

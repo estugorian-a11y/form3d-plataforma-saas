@@ -73,3 +73,74 @@ v 1 1 0
 v 1 1.2 0.5
 f 9 10 11
 `;
+
+/** The same cube as a text FBX, 100 units wide. FBX measures in centimetres. */
+export const CUBE_FBX = `; FBX 7.4.0 project file
+FBXHeaderExtension:  {
+	FBXHeaderVersion: 1003
+	FBXVersion: 7400
+}
+GlobalSettings:  {
+	Version: 1000
+	Properties70:  {
+		P: "UpAxis", "int", "Integer", "",1
+		P: "UnitScaleFactor", "double", "Number", "",1
+	}
+}
+Objects:  {
+	Geometry: 1000, "Geometry::Cube", "Mesh" {
+		Vertices: *24 {
+			a: 0,0,0,100,0,0,100,100,0,0,100,0,0,0,100,100,0,100,100,100,100,0,100,100
+		}
+		PolygonVertexIndex: *24 {
+			a: 0,3,2,-2,4,5,6,-8,0,1,5,-5,1,2,6,-6,2,3,7,-7,3,0,4,-8
+		}
+		GeometryVersion: 124
+	}
+	Model: 2000, "Model::Cube", "Mesh" {
+		Version: 232
+	}
+	Material: 3000, "Material::Paint", "" {
+		Version: 102
+		ShadingModel: "phong"
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",0.2,0.4,0.6
+		}
+	}
+}
+Connections:  {
+	C: "OO",2000,0
+	C: "OO",1000,2000
+	C: "OO",3000,2000
+}
+`;
+
+const buffer = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+
+/** A triangle whose geometry lives in a second file, as many exporters write it. */
+export const SPLIT_GLTF = {
+  bin: Buffer.from(buffer.buffer),
+  json: JSON.stringify({
+    asset: { version: "2.0" },
+    scenes: [{ nodes: [0] }],
+    scene: 0,
+    nodes: [{ mesh: 0, name: "Panel" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [1, 1, 0] }],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    buffers: [{ uri: "panel%20data.bin", byteLength: 36 }],
+  }),
+};
+
+/** A wavy one metre sheet with n × n × 2 triangles. */
+export function reliefObj(n: number): string {
+  const lines = ["o Relief"];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) lines.push(`v ${i / n} ${(0.05 * Math.sin(i / 7) * Math.cos(j / 9)).toFixed(5)} ${j / n}`);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const a = i * (n + 1) + j + 1;
+      lines.push(`f ${a} ${a + 1} ${a + n + 2} ${a + n + 1}`);
+    }
+  }
+  return lines.join("\n");
+}

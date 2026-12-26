@@ -16,6 +16,7 @@ export function storage(): StorageDriver {
     }
     driver = s3Storage({ endpoint, bucket, accessKeyId, secretAccessKey, region: e.S3_REGION });
   } else {
+    if (process.env.VERCEL) throw new Error("Files on Vercel do not persist between requests. Set STORAGE_DRIVER=s3 and the S3_ variables.");
     driver = localStorage(e.STORAGE_LOCAL_DIR);
   }
   return driver;

@@ -1,9 +1,8 @@
 import { LoadingManager, Mesh, MeshStandardMaterial, type Material, type MeshPhongMaterial, type Object3D } from "three";
 import { MODEL_EXTENSIONS } from "./accept";
+import { ModelFileError } from "./read-model-error";
 import { flatten, type LoadedModel } from "../scene/render/load-model";
 
-
-export class ModelFileError extends Error {}
 
 export interface ReadModel {
   /** File name without extension. */
@@ -25,12 +24,17 @@ function localManager(files: File[]) {
   const urls = new Map(files.map((file) => [file.name.toLowerCase(), URL.createObjectURL(file)]));
   const missing = new Set<string>();
   const manager = new LoadingManager();
+  const own = new Set(urls.values());
   manager.setURLModifier((url) => {
-    if (url.startsWith("blob:") || url.startsWith("data:")) return url;
+    if (own.has(url) || url.startsWith("data:")) return url;
+    // Loaders resolve "body.bin" against the address of the main file, so only the last segment is meaningful.
     const local = urls.get(basename(url));
-    if (!local) missing.add(basename(url));
-    // A data URL that fails to decode, so nothing outside the dropped files is ever requested.
-    return local ?? "data:,";
+    if (local) return local;
+    // Images stored inside a GLB get a blob address of their own.
+    if (url.startsWith("blob:") && /[0-9a-f-]{36}$/.test(url)) return url;
+    missing.add(basename(url));
+    // An address that fails to decode, so nothing outside the dropped files is ever requested.
+    return "data:,";
   });
   return { manager, urls, missing, release: () => urls.forEach((url) => URL.revokeObjectURL(url)) };
 }
@@ -71,6 +75,9 @@ async function exportGlb(root: Object3D): Promise<Uint8Array> {
 async function parse(main: File, files: File[]): Promise<Omit<ReadModel, "name" | "format">> {
   const format = extension(main.name);
   const { manager, urls, missing, release } = localManager(files);
+  const assertComplete = () => {
+    if (missing.size) throw new ModelFileError(`This file needs ${[...missing].slice(0, 3).join(", ")}. Select it together with those files.`);
+  };
   try {
     const url = urls.get(main.name.toLowerCase())!;
     if (format === ".glb" || format === ".gltf") {
@@ -81,7 +88,7 @@ async function parse(main: File, files: File[]): Promise<Omit<ReadModel, "name" 
       ]);
       const loader = new GLTFLoader(manager).setDRACOLoader(new DRACOLoader().setDecoderPath("/decoders/draco/")).setMeshoptDecoder(MeshoptDecoder);
       const { scene } = await loader.loadAsync(url);
-      if (missing.size) throw new ModelFileError(`This file needs ${[...missing].slice(0, 3).join(", ")}. Add those files together with it.`);
+      assertComplete();
       const model = flatten(scene);
       const glb = format === ".glb" ? new Uint8Array(await main.arrayBuffer()) : await exportGlb(scene);
       return { model, glb, unit: "m" };
@@ -113,6 +120,10 @@ async function parse(main: File, files: File[]): Promise<Omit<ReadModel, "name" 
       unit = largest < 20 ? "m" : largest < 400 ? "cm" : "mm";
     }
     return { model, glb: await exportGlb(root), unit };
+  } catch (error) {
+    // A missing file is a more useful explanation than whatever the loader stumbled over because of it.
+    assertComplete();
+    throw error;
   } finally {
     release();
   }

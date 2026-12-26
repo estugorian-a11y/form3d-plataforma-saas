@@ -32,11 +32,12 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof RadixChe
 export function Slider({
   label,
   value,
+  valueText,
   onChange,
   onCommit,
   className,
   ...props
-}: { label: string; value: number; onChange: (value: number) => void; onCommit?: () => void } & Omit<ComponentProps<typeof RadixSlider.Root>, "value" | "onChange" | "onValueChange">) {
+}: { label: string; value: number; /** Read out instead of the number, for example "120 cm". */ valueText?: string; onChange: (value: number) => void; onCommit?: () => void } & Omit<ComponentProps<typeof RadixSlider.Root>, "value" | "onChange" | "onValueChange">) {
   return (
     <RadixSlider.Root
       value={[value]}
@@ -50,6 +51,7 @@ export function Slider({
       </RadixSlider.Track>
       <RadixSlider.Thumb
         aria-label={label}
+        aria-valuetext={valueText}
         className="block size-3.5 rounded-full border-2 border-accent bg-surface shadow-sm transition-transform hover:scale-115 active:scale-105"
       />
     </RadixSlider.Root>

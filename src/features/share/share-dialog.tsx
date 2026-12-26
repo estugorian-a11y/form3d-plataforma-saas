@@ -86,7 +86,7 @@ export function ShareDialog({ project, published: initiallyPublished, onClose, o
           <Skeleton className="h-16" />
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {hasPublic && !published && (
             <Notice
               tone="warning"
@@ -200,9 +200,9 @@ function LinkRow({ link, projectName, open, onToggle, onChange, onRevoked }: { l
         </Button>
       </div>
       {open && (
-        <form onSubmit={onSubmit(saveDetails)} className="grid animate-fade-in gap-5 border-t border-line px-4 py-4">
+        <form onSubmit={onSubmit(saveDetails)} className="grid animate-fade-in grid-cols-[minmax(0,1fr)] gap-5 border-t border-line px-4 py-4">
           <FormError>{error?.message}</FormError>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field label="Name" hint="Only your team sees this.">
               {(control) => <Input {...control} name="name" defaultValue={link.name} maxLength={80} placeholder="Trade fair" />}
             </Field>
@@ -230,7 +230,7 @@ function LinkRow({ link, projectName, open, onToggle, onChange, onRevoked }: { l
             <Toggle label="Change dimensions and options" checked={link.allowOptions} onChange={(allowOptions) => update({ allowOptions })} />
           </fieldset>
           {link.access === "PUBLIC" && (
-            <div className="grid gap-3 border-t border-line pt-4">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line pt-4">
               <Toggle label="Embed on a website" checked={link.allowEmbed} onChange={(allowEmbed) => update({ allowEmbed })} />
               {link.allowEmbed && (
                 <>

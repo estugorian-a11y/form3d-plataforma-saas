@@ -43,7 +43,7 @@ export function useConfigurationActions() {
   const base = { projectId: project.id };
 
   const attachThumbnail = async (id: string) => {
-    const blob = await viewport.current?.capture({ width: 640, height: 480 });
+    const blob = await viewport.current?.capture({ width: 640, height: 480, fit: true });
     const thumbnailAssetId = blob && (await putThumbnail(`/api/projects/${project.id}/thumbnail?configuration=${id}`, blob));
     if (thumbnailAssetId) setConfigurations((current) => current.map((item) => (item.id === id ? { ...item, thumbnailAssetId } : item)));
   };

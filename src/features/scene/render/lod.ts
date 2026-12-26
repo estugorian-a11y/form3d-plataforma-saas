@@ -7,8 +7,8 @@ export interface Level {
 }
 
 const TARGETS = [
-  { ratio: 0.12, coverage: 0.06 },
-  { ratio: 0.4, coverage: 0.16 },
+  { ratio: 0.12, coverage: 0.03 },
+  { ratio: 0.4, coverage: 0.08 },
 ];
 
 const cache = new WeakMap<BufferGeometry, Promise<Level[]>>();

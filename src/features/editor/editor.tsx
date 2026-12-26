@@ -122,7 +122,7 @@ export function Editor(props: EditorProps) {
     if (!status.dirty || status.busy || !store.getState().document.objects.length || store.getState().preview) return;
     status.busy = true;
     status.dirty = false;
-    const blob = await viewport.current?.capture({ width: 960, height: 720 });
+    const blob = await viewport.current?.capture({ width: 960, height: 720, fit: true });
     if (blob) await putThumbnail(`/api/projects/${projectId}/thumbnail`, blob);
     status.busy = false;
   }, [store, projectId]);

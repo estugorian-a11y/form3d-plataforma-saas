@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createProject, CUBE_OBJ, editorReady, saved, signUp, treeItem } from "./helpers";
+import { createProject, CUBE_FBX, CUBE_OBJ, editorReady, reliefObj, saved, signUp, SPLIT_GLTF, treeItem } from "./helpers";
 
 test("design a product: size, components, materials, undo and autosave", async ({ page }) => {
   const errors: string[] = [];
@@ -109,7 +109,7 @@ test("dragging the gizmo is one undo step", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
 });
 
-test("import an OBJ file, correct its unit, edit a part, optimise and reuse it", async ({ page }) => {
+test("import an OBJ file, correct its unit, edit a part and reuse it", async ({ page }) => {
   const { workspace } = await signUp(page);
   await createProject(page, workspace, "Import", null);
   const chooser = page.waitForEvent("filechooser");
@@ -135,7 +135,9 @@ test("import an OBJ file, correct its unit, edit a part, optimise and reuse it",
   await treeItem(page, "steel box").click();
   await page.getByRole("button", { name: "Optimise" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Optimise" }).click();
-  await expect(page.getByRole("dialog").getByText(/smaller|already as small/)).toBeVisible({ timeout: 30_000 });
+  // Thirteen triangles cannot get smaller, and the tool says so instead of pretending.
+  await expect(page.getByRole("dialog").getByText("This file is already as small as these settings make it.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Use this version" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await saved(page);
 
@@ -220,4 +222,48 @@ test("edits made offline survive and are synced on request", async ({ page, cont
   await editorReady(page);
   await treeItem(page, "Sofa").click();
   await expect(page.getByRole("radio", { name: "Wide" })).toBeChecked();
+});
+
+test("import FBX, and glTF made of several files", async ({ page }) => {
+  const { workspace } = await signUp(page);
+  await page.goto(`${workspace}/models`);
+  const dialog = page.getByRole("dialog");
+  const choose = async (files: { name: string; mimeType: string; buffer: Buffer }[]) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: /Choose files|Upload model/ }).click();
+    await (await chooser).setFiles(files);
+  };
+  await choose([{ name: "crate.fbx", mimeType: "application/octet-stream", buffer: Buffer.from(CUBE_FBX) }]);
+  await expect(dialog.getByText("100 cm × 100 cm × 100 cm")).toBeVisible();
+  await dialog.getByRole("button", { name: "Add model" }).click();
+  await expect(page.getByRole("heading", { name: "crate" })).toBeVisible();
+
+  const gltf = { name: "panel.gltf", mimeType: "model/gltf+json", buffer: Buffer.from(SPLIT_GLTF.json) };
+  await choose([gltf]);
+  await expect(dialog.getByText("This file needs panel data.bin.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await choose([gltf, { name: "panel data.bin", mimeType: "application/octet-stream", buffer: SPLIT_GLTF.bin }]);
+  await expect(dialog.getByText(/GLTF, .* 1 triangles/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Add model" }).click();
+  await expect(page.getByRole("heading", { name: "panel" })).toBeVisible();
+});
+
+test("optimising a dense model creates a smaller version that loads", async ({ page }) => {
+  const { workspace } = await signUp(page);
+  await createProject(page, workspace, "Dense", null);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Upload a model" }).click();
+  await (await chooser).setFiles({ name: "relief.obj", mimeType: "text/plain", buffer: Buffer.from(reliefObj(90)) });
+  await page.getByRole("dialog").getByRole("button", { name: "Add model" }).click();
+  await expect(treeItem(page, "relief")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Optimise" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "Lighter" }).click();
+  await dialog.getByRole("button", { name: "Optimise" }).click();
+  await expect(dialog.getByText(/^\d+% smaller\.$/)).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole("button", { name: "Use this version" }).click();
+  await expect(page.getByText("Now using the optimised version")).toBeVisible();
+  await expect(page.getByText("2 (latest)")).toBeVisible();
+  await expect(page.getByText(/^[1-9][\d,]* triangles$/).last()).toBeVisible();
+  await expect(page.getByText("Unable to load this model.")).toHaveCount(0);
 });
