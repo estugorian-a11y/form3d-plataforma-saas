@@ -303,7 +303,9 @@ export const windowUnit: TemplateDef = {
   industry: "Architecture",
   description: "Made-to-measure window with configurable panes, glazing bars and sill.",
   params: [
-    ...footprint([400, 3200, 1400], [400, 2600, 1300], [60, 180, 92]),
+    length("width", "Width", 400, 3200, 1400, 0),
+    length("height", "Height", 400, 2600, 1300, 1),
+    length("depth", "Frame depth", 60, 180, 92),
     { type: "count", key: "panes", label: "Panes", min: 1, max: 4, default: 2 },
     { type: "count", key: "bars", label: "Glazing bars per pane", min: 0, max: 4, default: 1 },
     length("profile", "Frame profile", 38, 110, 62),

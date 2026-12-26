@@ -41,9 +41,12 @@ export function parseLength(input: string, fallback: LengthUnit): number | null 
   if (!text) return null;
   const pattern = /(-?\d*\.?\d+)(?:\s+(\d+)\/(\d+))?\s*(mm|cm|m|in|ft|"|')?\s*/y;
   let total = 0;
+  let bare = false;
   while (pattern.lastIndex < text.length) {
     const match = pattern.exec(text);
-    if (!match) return null;
+    // "4 ft 2 in" adds up, but "1.2.3" or "4 5" is a mistake.
+    if (!match || bare) return null;
+    bare = !match[4];
     const whole = Number(match[1]);
     const fraction = match[2] && Number(match[3]) ? Number(match[2]) / Number(match[3]) : 0;
     total += toMm(whole + Math.sign(whole || 1) * fraction, match[4] ? SUFFIXES[match[4]]! : fallback);

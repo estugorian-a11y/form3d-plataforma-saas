@@ -62,6 +62,12 @@ export async function listProjects(
   });
 }
 
+export async function getProjectSummary(actor: Actor, id: string): Promise<ProjectSummary> {
+  const project = await db.project.findFirst({ where: { AND: [{ id }, projectScope(actor)] }, select: listSelect });
+  if (!project) throw notFound("project");
+  return project;
+}
+
 /** Loads a project the actor can see, or throws NOT_FOUND. */
 export async function getProject(actor: Actor, id: string) {
   const project = await db.project.findFirst({

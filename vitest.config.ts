@@ -20,7 +20,7 @@ export default defineConfig({
           environment: "node",
           globalSetup: ["tests/integration/global-setup.ts"],
           setupFiles: ["tests/integration/setup.ts"],
-          fileParallelism: false,
+          maxWorkers: 4,
         },
       },
     ],

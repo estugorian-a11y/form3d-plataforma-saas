@@ -636,7 +636,7 @@ export const lamp: TemplateDef = {
   industry: "Furniture",
   description: "Arched reading lamp with a weighted base and three shade profiles.",
   params: [
-    ...footprint([320, 1000, 660], [420, 1900, 1420], [220, 420, 300]),
+    ...footprint([320, 1000, 660], [420, 1900, 1420], [240, 560, 420]),
     {
       type: "choice",
       key: "shade",
@@ -667,9 +667,9 @@ export const lamp: TemplateDef = {
   ],
   build(p) {
     const [w, h, d] = [num(p, "width"), num(p, "height"), num(p, "depth")];
-    const baseR = d / 2;
+    const baseR = d * 0.36;
     const arc = str(p, "stem") === "arc";
-    const shadeR = Math.min(w * 0.32, h * 0.2, 220);
+    const shadeR = Math.min(d / 2, w * 0.36, h * 0.2);
     const shadeH = shadeR * 1.05;
     const xBase = arc ? -w / 2 + baseR : 0;
     const xShade = arc ? w / 2 - shadeR : 0;
