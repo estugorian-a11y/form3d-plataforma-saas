@@ -1,0 +1,516 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/db/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Identity ─────────────────────────
+
+model User {
+  id                      String    @id @default(cuid())
+  name                    String?
+  email                   String    @unique
+  emailVerified           DateTime?
+  image                   String?
+  passwordHash            String?
+  theme                   String    @default("system")
+  preferredUnit           Unit      @default(CM)
+  notificationPreferences Json      @default("{}")
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  memberships     WorkspaceMember[]
+  ownedProjects   Project[]         @relation("ProjectOwner")
+  projectAccess   ProjectMember[]
+  projectVersions ProjectVersion[]
+  configurations  Configuration[]
+  activities      Activity[]
+  invitationsSent TeamInvitation[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  userAgent    String?
+  lastSeenAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Email verification and password reset. Only a hash of the token is stored.
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ───────────────────────── Workspace ─────────────────────────
+
+enum Role {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum Unit {
+  MM
+  CM
+  M
+  IN
+  FT
+}
+
+model Workspace {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  industry    String?
+  focus       String[]
+  defaultUnit Unit     @default(CM)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members        WorkspaceMember[]
+  invitations    TeamInvitation[]
+  projects       Project[]
+  models         Model[]
+  assets         Asset[]
+  materials      Material[]
+  shareLinks     ShareLink[]
+  apiKeys        ApiKey[]
+  subscription   Subscription?
+  events         AnalyticsEvent[]
+  activities     Activity[]
+  generationJobs GenerationJob[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        Role     @default(VIEWER)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model TeamInvitation {
+  id          String    @id @default(cuid())
+  workspaceId String
+  email       String
+  role        Role      @default(EDITOR)
+  tokenHash   String    @unique
+  invitedById String?
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User?     @relation(fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, email])
+}
+
+// ───────────────────────── Projects ─────────────────────────
+
+enum ProjectStatus {
+  DRAFT
+  IN_PROGRESS
+  READY
+  PUBLISHED
+}
+
+enum ProjectVisibility {
+  WORKSPACE
+  RESTRICTED
+}
+
+model Project {
+  id                 String            @id @default(cuid())
+  workspaceId        String
+  ownerId            String?
+  name               String
+  description        String            @default("")
+  status             ProjectStatus     @default(DRAFT)
+  visibility         ProjectVisibility @default(WORKSPACE)
+  thumbnailAssetId   String?
+  document           Json
+  /// Incremented on every document write. Used for optimistic concurrency.
+  revision           Int               @default(0)
+  publishedVersionId String?           @unique
+  publishedAt        DateTime?
+  archivedAt         DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  workspace        Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  owner            User?            @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  thumbnail        Asset?           @relation("ProjectThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
+  publishedVersion ProjectVersion?  @relation("PublishedVersion", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  members          ProjectMember[]
+  versions         ProjectVersion[] @relation("ProjectVersions")
+  configurations   Configuration[]
+  shareLinks       ShareLink[]
+  events           AnalyticsEvent[]
+  activities       Activity[]
+  models           ProjectModel[]
+
+  @@index([workspaceId, archivedAt, updatedAt])
+}
+
+/// Explicit access for projects whose visibility is RESTRICTED.
+model ProjectMember {
+  projectId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+/// Which library models a project's document uses. Maintained on document save.
+model ProjectModel {
+  projectId String
+  modelId   String
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  model   Model   @relation(fields: [modelId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, modelId])
+  @@index([modelId])
+}
+
+model ProjectVersion {
+  id          String   @id @default(cuid())
+  projectId   String
+  number      Int
+  label       String?
+  document    Json
+  changes     String[]
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  project      Project  @relation("ProjectVersions", fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy    User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  publishedFor Project? @relation("PublishedVersion")
+
+  @@unique([projectId, number])
+}
+
+model Configuration {
+  id               String   @id @default(cuid())
+  projectId        String
+  name             String
+  state            Json
+  position         Int      @default(0)
+  thumbnailAssetId String?
+  createdById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project   Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User?                  @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  thumbnail Asset?                 @relation("ConfigurationThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
+  versions  ConfigurationVersion[]
+
+  @@index([projectId, position])
+}
+
+model ConfigurationVersion {
+  id              String   @id @default(cuid())
+  configurationId String
+  number          Int
+  state           Json
+  changes         String[]
+  createdById     String?
+  createdAt       DateTime @default(now())
+
+  configuration Configuration @relation(fields: [configurationId], references: [id], onDelete: Cascade)
+
+  @@unique([configurationId, number])
+}
+
+// ───────────────────────── Library ─────────────────────────
+
+enum AssetKind {
+  MODEL
+  TEXTURE
+  THUMBNAIL
+}
+
+enum AssetStatus {
+  PENDING
+  READY
+}
+
+model Asset {
+  id           String      @id @default(cuid())
+  workspaceId  String
+  kind         AssetKind
+  status       AssetStatus @default(PENDING)
+  name         String
+  mimeType     String
+  size         Int
+  storageKey   String      @unique
+  metadata     Json        @default("{}")
+  uploadedById String?
+  createdAt    DateTime    @default(now())
+
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  modelVersions  ModelVersion[]
+  projects       Project[]       @relation("ProjectThumbnail")
+  configurations Configuration[] @relation("ConfigurationThumbnail")
+  modelThumbs    Model[]         @relation("ModelThumbnail")
+
+  @@index([workspaceId, kind, createdAt])
+}
+
+enum ModelSource {
+  UPLOAD
+  GENERATED
+}
+
+model Model {
+  id               String      @id @default(cuid())
+  workspaceId      String
+  name             String
+  source           ModelSource @default(UPLOAD)
+  originalFormat   String
+  thumbnailAssetId String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  thumbnail Asset?         @relation("ModelThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
+  versions  ModelVersion[]
+  projects  ProjectModel[]
+
+  @@index([workspaceId, updatedAt])
+}
+
+model ModelVersion {
+  id          String   @id @default(cuid())
+  modelId     String
+  number      Int
+  assetId     String
+  note        String   @default("")
+  /// Bounding box in millimetres, triangle, mesh and material counts.
+  stats       Json     @default("{}")
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  model Model @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([modelId, number])
+  @@index([assetId])
+}
+
+model Material {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  spec        Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+// ───────────────────────── Sharing and analytics ─────────────────────────
+
+enum ShareAccess {
+  /// Members of the workspace, or anyone holding the password when one is set. Shows the working draft.
+  PRIVATE
+  /// Anyone with the link. Shows the published version only.
+  PUBLIC
+}
+
+model ShareLink {
+  id             String      @id @default(cuid())
+  workspaceId    String
+  projectId      String
+  token          String      @unique
+  name           String      @default("")
+  access         ShareAccess
+  passwordHash   String?
+  allowMaterials Boolean     @default(true)
+  allowOptions   Boolean     @default(true)
+  allowEmbed     Boolean     @default(false)
+  allowedDomains String[]
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdById    String?
+  createdAt      DateTime    @default(now())
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  events    AnalyticsEvent[]
+
+  @@index([projectId])
+  @@index([workspaceId, createdAt])
+}
+
+enum EventType {
+  MODEL_VIEW
+  CONFIGURATION_CHANGE
+  MATERIAL_SELECT
+  VARIANT_SELECT
+  SHARE
+  CONVERSION
+}
+
+model AnalyticsEvent {
+  id          String    @id @default(cuid())
+  workspaceId String
+  projectId   String
+  shareLinkId String?
+  type        EventType
+  /// Label of the material, option or variant involved.
+  label       String?
+  metadata    Json      @default("{}")
+  /// Daily rotating hash; cannot be traced back to a visitor.
+  visitor     String?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  shareLink ShareLink? @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([projectId, type, createdAt])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  workspaceId String
+  projectId   String?
+  userId      String?
+  type        String
+  data        Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+}
+
+// ───────────────────────── Platform ─────────────────────────
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  prefix      String
+  hash        String    @unique
+  scopes      String[]
+  createdById String?
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+enum Plan {
+  FREE
+  PRO
+  BUSINESS
+  ENTERPRISE
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  workspaceId          String    @unique
+  plan                 Plan      @default(FREE)
+  status               String    @default("active")
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+enum GenerationStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model GenerationJob {
+  id            String           @id @default(cuid())
+  workspaceId   String
+  provider      String
+  providerJobId String?
+  prompt        String
+  status        GenerationStatus @default(QUEUED)
+  error         String?
+  modelId       String?
+  createdById   String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+/// Fixed-window counters shared by every server instance.
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

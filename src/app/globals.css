@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "@fontsource-variable/mona-sans/wdth.css";
+
+/* Every colour is declared once for both themes. `color-scheme` decides which side applies. */
+:root {
+  color-scheme: light;
+  --canvas: light-dark(#f5f6f6, #101314);
+  --surface: light-dark(#ffffff, #171b1c);
+  --sunken: light-dark(#edefef, #1f2526);
+  --line: light-dark(#e0e4e4, #2a3132);
+  --line-strong: light-dark(#c6cccc, #414a4c);
+  --ink: light-dark(#13191a, #edf1f1);
+  --ink-2: light-dark(#485254, #b2bbbc);
+  --ink-3: light-dark(#5a6467, #8f999b);
+  --accent: light-dark(#0d5661, #6ab8c2);
+  --accent-hover: light-dark(#0a454e, #84c9d2);
+  --accent-soft: light-dark(#e0ecee, #173238);
+  --accent-ink: light-dark(#0a454e, #9ad5dc);
+  --on-accent: light-dark(#ffffff, #06262b);
+  --mark: light-dark(#0e8595, #58c1cf);
+  --chart: light-dark(#00879d, #1fa0b8);
+  --danger: light-dark(#ac2a1f, #f0897e);
+  --danger-soft: light-dark(#f9e9e7, #3a1f1c);
+  --warning: light-dark(#7c5200, #e2b661);
+  --warning-soft: light-dark(#f7efdc, #352a14);
+  --success: light-dark(#1d6641, #7cc79d);
+  --success-soft: light-dark(#e2f0e8, #17301f);
+  --viewport: light-dark(#e4e7e8, #1c2122);
+  --shadow-pop: 0 1px 2px light-dark(rgb(15 25 27 / 0.06), rgb(0 0 0 / 0.4)), 0 8px 28px -6px light-dark(rgb(15 25 27 / 0.16), rgb(0 0 0 / 0.6));
+  --shadow-modal: 0 2px 6px light-dark(rgb(15 25 27 / 0.08), rgb(0 0 0 / 0.4)), 0 28px 64px -16px light-dark(rgb(15 25 27 / 0.32), rgb(0 0 0 / 0.8));
+}
+
+[data-theme="dark"] { color-scheme: dark; }
+[data-theme="system"] { color-scheme: light dark; }
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-mark: var(--mark);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-viewport: var(--viewport);
+}
+
+@utility shadow-pop { box-shadow: var(--shadow-pop); }
+@utility shadow-modal { box-shadow: var(--shadow-modal); }
+
+@theme {
+  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --ease-out-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
+
+  --animate-fade-in: fade-in 140ms var(--ease-out-soft);
+  --animate-pop-in: pop-in 160ms var(--ease-out-soft);
+  --animate-sheet-in: sheet-in 240ms var(--ease-out-soft);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(4px) scale(0.985); }
+  }
+  @keyframes sheet-in {
+    from { opacity: 0; transform: translateY(16px); }
+  }
+  @keyframes shimmer {
+    50% { opacity: 0.5; }
+  }
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, [role="button"], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--mark) 26%, transparent); }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
+@utility display {
+  font-stretch: 112%;
+  font-weight: 620;
+  letter-spacing: -0.028em;
+  line-height: 1.02;
+}
+
+@utility heading {
+  font-stretch: 106%;
+  font-weight: 600;
+  letter-spacing: -0.014em;
+}
+
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
