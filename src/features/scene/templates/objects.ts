@@ -163,8 +163,8 @@ export const bottle: TemplateDef = {
       meshes = [
         collar,
         { slot: "closure", geometry: { type: "cylinder", top: neckR * 0.3, bottom: neckR * 0.3, height: topH * 0.5, segments: 32 }, position: [0, bodyH + topH * 0.55, 0] },
-        { slot: "closure", geometry: { type: "cylinder", top: neckR * 0.86, bottom: neckR * 0.92, height: topH * 0.3, segments: 48, bevel: 1 }, position: [0, head - topH * 0.0, 0] },
-        { slot: "closure", geometry: { type: "tube", radius: neckR * 0.27, corner: 5, points: [[0, head + topH * 0.03, 0], [0, head + topH * 0.03, r * 1.05], [0, head - topH * 0.12, r * 1.16]] } },
+        { slot: "closure", geometry: { type: "cylinder", top: neckR * 0.86, bottom: neckR * 0.92, height: topH * 0.3, segments: 48, bevel: 1 }, position: [0, head, 0] },
+        { slot: "closure", geometry: { type: "tube", radius: neckR * 0.27, corner: 4, points: [[0, head + topH * 0.03, 0], [0, head + topH * 0.03, r * 1.08], [0, head - topH * 0.12, r * 1.08]] } },
       ];
     }
     parts.push({ key: "closure", name: "Closure", meshes });

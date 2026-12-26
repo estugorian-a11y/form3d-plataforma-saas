@@ -5,17 +5,12 @@ import { materialSpecSchema, type MaterialSpec } from "@/features/scene/material
 import { AppError, notFound } from "@/lib/result";
 import { assertCan, type Actor } from "../authz";
 import { recordActivity } from "./activity";
+import { modelStatsSchema } from "./model-stats";
 import { assertAssetsOwned, assetUsage, destroyAsset, destroyAssetById, storeThumbnail, toJson } from "./assets";
 
-const name = z.string().trim().min(1, "Enter a name.").max(120, "Use up to 120 characters.");
+export type { ModelStats } from "./model-stats";
 
-export const modelStatsSchema = z.object({
-  /** Bounding box in millimetres. */
-  size: z.tuple([z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative()]),
-  triangles: z.int().nonnegative(),
-  parts: z.int().nonnegative(),
-});
-export type ModelStats = z.infer<typeof modelStatsSchema>;
+const name = z.string().trim().min(1, "Enter a name.").max(120, "Use up to 120 characters.");
 
 export const createModelSchema = z.object({ name, assetId: z.string(), originalFormat: z.string().max(12), stats: modelStatsSchema });
 export const addModelVersionSchema = z.object({ assetId: z.string(), note: z.string().trim().max(300).default(""), stats: modelStatsSchema });

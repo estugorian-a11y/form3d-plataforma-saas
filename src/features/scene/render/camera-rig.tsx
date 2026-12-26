@@ -39,6 +39,7 @@ export function CameraRig({
   enableZoom = true,
   enablePan = true,
   autoRotate = false,
+  sway = false,
   minPolarAngle = 0,
   maxPolarAngle = Math.PI * 0.6,
   onStart,
@@ -50,6 +51,8 @@ export function CameraRig({
   enableZoom?: boolean;
   enablePan?: boolean;
   autoRotate?: boolean;
+  /** Drifts gently from side to side until someone takes over. */
+  sway?: boolean;
   minPolarAngle?: number;
   maxPolarAngle?: number;
   onStart?: () => void;
@@ -145,6 +148,21 @@ export function CameraRig({
     invalidate();
   });
 
+  const drift = useRef({ base: null as number | null, time: 0, resumeAt: 0 });
+  useFrame(({ clock }, delta) => {
+    const orbit = controls.current;
+    const state = drift.current;
+    if (!sway || !orbit || move.current || reducedMotion()) return;
+    if (clock.elapsedTime < state.resumeAt) {
+      state.base = null;
+      return;
+    }
+    state.base ??= orbit.getAzimuthalAngle() - Math.sin(state.time * 0.32) * 0.42;
+    state.time += Math.min(delta, 0.05);
+    orbit.setAzimuthalAngle(state.base + Math.sin(state.time * 0.32) * 0.42);
+  });
+  const clock = useThree((state) => state.clock);
+
   return (
     <OrbitControls
       ref={controls}
@@ -159,6 +177,7 @@ export function CameraRig({
       maxPolarAngle={maxPolarAngle}
       onStart={() => {
         move.current = null;
+        drift.current.resumeAt = Infinity;
         onStart?.();
       }}
       onChange={() => {
@@ -172,7 +191,10 @@ export function CameraRig({
           camera.updateProjectionMatrix();
         }
       }}
-      onEnd={onSettled}
+      onEnd={() => {
+        drift.current.resumeAt = clock.elapsedTime + 5;
+        onSettled?.();
+      }}
     />
   );
 }

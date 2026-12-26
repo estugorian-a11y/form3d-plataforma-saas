@@ -65,7 +65,7 @@ export function Meter({ label, value, max, display }: { label: string; value: nu
     <div>
       <div className="mb-1.5 flex justify-between gap-3 text-sm">
         <span className="text-ink-2">{label}</span>
-        <span className="tnum text-ink">{display}</span>
+        <span className="text-ink">{display}</span>
       </div>
       <div role="meter" aria-label={label} aria-valuenow={Math.round(ratio * 100)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={display} className="h-1 overflow-hidden rounded-full bg-line">
         <div className={cn("h-full rounded-full", ratio >= 0.9 ? "bg-danger" : "bg-accent")} style={{ width: `${Math.max(ratio * 100, value > 0 ? 1.5 : 0)}%` }} />

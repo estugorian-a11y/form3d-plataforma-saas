@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import { createDocument, createModelObject, createTemplateObject } from "@/features/scene/document/create";
 import { describeChanges, describeDocument } from "@/features/scene/document/describe";
 import { bakeScale, getDimensions, setDimension } from "@/features/scene/document/dimensions";
-import * as ops from "@/features/scene/document/operations";
+import * as grouping from "@/features/scene/document/grouping";
+import * as operations from "@/features/scene/document/operations";
 import { parseDocument, type SceneObject } from "@/features/scene/document/schema";
 import { worldMatrix } from "@/features/scene/document/transform";
 import { material } from "@/features/scene/materials/library";
+
+const ops = { ...operations, ...grouping };
 
 const template = (object: SceneObject) => {
   if (object.source.type !== "template") throw new Error("expected a template");

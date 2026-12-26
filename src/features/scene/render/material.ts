@@ -97,6 +97,8 @@ export function useSpecMaterial(spec: MaterialSpec, uvInMetres: boolean): MeshPh
     material.transparent = !glass && spec.opacity < 1;
     material.transmission = glass ? 1 - spec.opacity : 0;
     material.ior = 1.5;
+    // Large softboxes would otherwise turn clear panes milky.
+    material.specularIntensity = glass ? 0.45 : 1;
     material.thickness = glass ? 0.004 : 0;
     material.attenuationColor = new Color(spec.color);
     material.attenuationDistance = glass ? 0.05 : Infinity;

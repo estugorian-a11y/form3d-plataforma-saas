@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  typedRoutes: false,
+  experimental: { globalNotFound: true },
   // Content-Security-Policy is set per request in src/proxy.ts.
   async headers() {
     return [

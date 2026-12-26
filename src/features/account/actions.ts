@@ -73,3 +73,5 @@ export const revokeSession = userAction(z.object({ id: z.string() }), async ({ i
   await account.revokeSession(user, id);
   revalidatePath("/", "layout");
 });
+
+export const confirmEmail = publicAction(z.object({ token: z.string().min(20).max(100) }), async ({ token }) => account.verifyEmail(token));

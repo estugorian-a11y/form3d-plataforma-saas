@@ -21,6 +21,8 @@ const radians = (v: Vec3): Vec3 => [MathUtils.degToRad(v[0]), MathUtils.degToRad
 export interface PartUserData {
   objectId: string;
   partKey?: string;
+  /** Rest position of a part's centre, in metres. Its transform is relative to this. */
+  pivot?: Vec3;
 }
 
 /** Applies a part's own transform around its centre. */
@@ -42,7 +44,7 @@ function PartFrame({
   const onClick = (event: ThreeEvent<MouseEvent>) => onPartPointer?.(objectId, partKey, event);
   return (
     <group
-      userData={{ objectId, partKey } satisfies PartUserData}
+      userData={{ objectId, partKey, pivot } satisfies PartUserData}
       position={[pivot[0] + offset[0]!, pivot[1] + offset[1]!, pivot[2] + offset[2]!]}
       rotation={transform ? radians(transform.rotation) : [0, 0, 0]}
       scale={transform?.scale ?? [1, 1, 1]}
@@ -248,7 +250,7 @@ const ModelPartNode = memo(function ModelPartNode({ objectId, part, override }: 
 });
 
 function ModelObject({ object }: { object: SceneObject }) {
-  const { resolveAsset, onModelParts, onModelError, onGeometry } = useSceneContext();
+  const { resolveAsset, onModelParts, onModelError, onGeometry, attempt } = useSceneContext();
   const url = object.source.type === "model" ? resolveAsset(object.source.assetId) : null;
   const [loaded, setLoaded] = useState<{ url: string; model: LoadedModel } | null>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -261,14 +263,14 @@ function ModelObject({ object }: { object: SceneObject }) {
       .then((model) => {
         if (!active) return;
         setLoaded({ url, model });
-        onModelParts?.(id, model.parts.map(({ key, name }) => ({ key, name })));
+        onModelParts?.(id, model.parts.map(({ key, name, material }) => ({ key, name, spec: specFromMaterial(material) })));
         invalidate();
       })
       .catch((error: unknown) => active && onModelError?.(id, error instanceof Error ? error : new Error("Unreadable file")));
     return () => {
       active = false;
     };
-  }, [url, id, onModelParts, onModelError, invalidate]);
+  }, [url, id, attempt, onModelParts, onModelError, invalidate]);
 
   useEffect(() => {
     if (loaded) onGeometry?.();

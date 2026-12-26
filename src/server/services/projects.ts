@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db, type Prisma } from "@/db/client";
-import { createDocument, createTemplateObject } from "@/features/scene/document/create";
+import { createDocument, createModelObject, createTemplateObject } from "@/features/scene/document/create";
 import { parseDocument, type SceneDocument } from "@/features/scene/document/schema";
 import { describeChanges } from "@/features/scene/document/describe";
 import { collectReferences } from "@/features/scene/document/references";
@@ -12,6 +12,7 @@ import { AppError, notFound } from "@/lib/result";
 import { assertCan, projectScope, type Actor } from "../authz";
 import { recordActivity } from "./activity";
 import { assertAssetsOwned, destroyAssetById, storeThumbnail, toJson } from "./assets";
+import { modelStatsSchema } from "./model-stats";
 import { notifyWorkspace } from "./notifications";
 
 export const projectName = z.string().trim().min(1, "Enter a name.").max(120, "Use up to 120 characters.");
@@ -113,6 +114,15 @@ export async function createProject(actor: Actor, input: z.output<typeof createP
   });
   await recordActivity(actor, "project.created", project.name, project.id);
   return project;
+}
+
+export async function createProjectFromModel(actor: Actor, modelId: string) {
+  const model = await db.model.findFirst({ where: { id: modelId, workspaceId: actor.workspaceId }, include: { versions: { orderBy: { number: "desc" }, take: 1 } } });
+  const version = model?.versions[0];
+  if (!model || !version) throw notFound("model");
+  const { size } = modelStatsSchema.parse(version.stats);
+  const document = createDocument([createModelObject(model.name, { modelId, versionId: version.id, assetId: version.assetId, size })]);
+  return createProject(actor, { name: model.name, description: "", document });
 }
 
 export const updateProjectSchema = z.object({

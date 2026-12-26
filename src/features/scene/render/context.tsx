@@ -1,11 +1,20 @@
 "use client";
 
 import { createContext, use } from "react";
-import type { Object3D } from "three";
+import type { Object3D, Vector3 } from "three";
+import type { MaterialSpec } from "../materials/spec";
 
 export interface ModelPart {
   key: string;
   name: string;
+}
+
+export interface PartEvent {
+  stopPropagation: () => void;
+  shiftKey: boolean;
+  /** Pixels the pointer travelled since it went down. */
+  delta: number;
+  point: Vector3;
 }
 
 export interface SceneContextValue {
@@ -14,11 +23,13 @@ export interface SceneContextValue {
   maxTextureSize: number;
   lod: boolean;
   wireframe: boolean;
+  /** Increase to try failed model files again. */
+  attempt?: number;
   /** Called when an imported model has been read, with the components found in it. */
-  onModelParts?: (objectId: string, parts: ModelPart[]) => void;
+  onModelParts?: (objectId: string, parts: (ModelPart & { spec: MaterialSpec })[]) => void;
   onModelError?: (objectId: string, error: Error) => void;
   /** Set by the editor and viewer to receive selection. */
-  onPartPointer?: (objectId: string, partKey: string, event: { stopPropagation: () => void; shiftKey: boolean; delta: number }) => void;
+  onPartPointer?: (objectId: string, partKey: string, event: PartEvent) => void;
   registerObject?: (objectId: string, node: Object3D | null) => void;
   /** Called when geometry arrives outside of a document change, so bounds are measured again. */
   onGeometry?: () => void;

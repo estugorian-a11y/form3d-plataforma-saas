@@ -70,3 +70,8 @@ describe.each([...PRODUCT_TEMPLATES, ...PRIMITIVES].map((t) => [t.id, t] as cons
     }
   });
 });
+
+it("keeps the lightweight template list in step with the templates", async () => {
+  const { TEMPLATE_CARDS } = await import("@/features/projects/template-cards");
+  expect(TEMPLATE_CARDS).toEqual(PRODUCT_TEMPLATES.map(({ id, name, industry, description }) => ({ id, name, industry, description })));
+});

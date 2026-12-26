@@ -28,6 +28,7 @@ export interface ViewportProps {
   className?: string;
   label: string;
   autoRotate?: boolean;
+  sway?: boolean;
   enableZoom?: boolean;
   enablePan?: boolean;
   controlsEnabled?: boolean;
@@ -162,6 +163,7 @@ function Scene({ document: doc, root, nodes, camera, apiRef, view = DEFAULT_VIEW
         enableZoom={props.enableZoom}
         enablePan={props.enablePan}
         autoRotate={props.autoRotate}
+        sway={props.sway}
         onStart={onInteract}
         onSettled={onSettled}
       />

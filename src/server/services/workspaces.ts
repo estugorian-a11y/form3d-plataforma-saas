@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "@/db/client";
+import { FOCUS_AREAS } from "@/lib/focus";
 import { AppError } from "@/lib/result";
 import { randomToken } from "../crypto";
 import { slugify } from "@/utils/slug";
@@ -8,7 +9,6 @@ import { assertCan, effectivePlan, type Actor } from "../authz";
 import { storage } from "../storage";
 import type { SessionUser } from "../auth/session";
 
-export const FOCUS_AREAS = ["Furniture", "Architecture", "Automotive", "Consumer products", "Industrial", "Fashion", "Electronics", "Other"] as const;
 const workspaceName = z.string().trim().min(1, "Enter your company name.").max(80, "Use up to 80 characters.");
 
 export const createWorkspaceSchema = z.object({

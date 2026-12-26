@@ -134,9 +134,18 @@ export function Menu({ trigger, children, align = "end", side, className }: { tr
 const itemClass =
   "flex w-full cursor-default items-center gap-2.5 rounded-md px-2 py-1.5 text-sm outline-none select-none data-[disabled]:opacity-45 data-[highlighted]:bg-sunken [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-3";
 
-export function MenuItem({ icon, shortcut, destructive, checked, children, className, ...props }: ComponentProps<typeof DropdownMenu.Item> & { icon?: ReactNode; shortcut?: string; destructive?: boolean; checked?: boolean }) {
+export function MenuItem({ icon, shortcut, destructive, checked, children, className, asChild, ...props }: ComponentProps<typeof DropdownMenu.Item> & { icon?: ReactNode; shortcut?: string; destructive?: boolean; checked?: boolean }) {
+  const classes = cn(itemClass, destructive ? "text-danger [&_svg]:text-danger" : "text-ink", checked && "font-semibold", className);
+  // With asChild the caller supplies the element and its whole content, usually a link.
+  if (asChild) {
+    return (
+      <DropdownMenu.Item asChild className={classes} aria-current={checked || undefined} {...props}>
+        {children}
+      </DropdownMenu.Item>
+    );
+  }
   return (
-    <DropdownMenu.Item className={cn(itemClass, destructive ? "text-danger [&_svg]:text-danger" : "text-ink", className)} {...props}>
+    <DropdownMenu.Item className={classes} {...props}>
       {icon}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {checked && <Check aria-label="Selected" />}

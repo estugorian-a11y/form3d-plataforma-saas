@@ -18,6 +18,14 @@ export const createProject = userAction(projects.createProjectSchema.omit({ docu
   return { id };
 });
 
+/** Starts a project with a library model already in the scene. */
+export const createProjectFromModel = userAction(z.object({ workspaceId: z.string(), modelId: z.string() }), async ({ workspaceId, modelId }, user) => {
+  const actor = await authorize(user.id, workspaceId, "project:create");
+  const { id } = await projects.createProjectFromModel(actor, modelId);
+  refresh();
+  return { id };
+});
+
 export const updateProject = userAction(inProject.extend(projects.updateProjectSchema.shape), async ({ projectId, ...input }, user) => {
   await projects.updateProject(await authorizeProject(user.id, projectId, "project:edit"), projectId, input);
   refresh();
