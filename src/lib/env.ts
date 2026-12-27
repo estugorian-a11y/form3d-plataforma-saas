@@ -25,7 +25,7 @@ const schema = z.object({
   AUTH_MICROSOFT_ENTRA_ID_ISSUER: optional,
   AUTH_HIDE_UNCONFIGURED: optional,
 
-  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+  STORAGE_DRIVER: z.enum(["local", "s3", "database"]).default("local"),
   STORAGE_LOCAL_DIR: z.string().default("./storage"),
   S3_ENDPOINT: optional,
   S3_REGION: z.string().default("auto"),

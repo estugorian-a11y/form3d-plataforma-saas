@@ -305,6 +305,13 @@ model Asset {
   @@index([workspaceId, kind, createdAt])
 }
 
+/// File contents when STORAGE_DRIVER is "database". Keys match Asset.storageKey.
+model StoredFile {
+  key       String   @id
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
 enum ModelSource {
   UPLOAD
   GENERATED

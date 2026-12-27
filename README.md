@@ -95,9 +95,9 @@ On Vercel:
 
 1. Import the repository and add a PostgreSQL database. Use the pooled address for `DATABASE_URL` and the direct one for `DIRECT_URL`.
 2. Set `AUTH_SECRET` and `APP_URL`.
-3. Set `STORAGE_DRIVER="s3"` and the `S3_*` variables. Local storage does not persist there, and the app refuses to use it.
+3. Set `STORAGE_DRIVER="s3"` and the `S3_*` variables. Local storage does not persist there, and the app refuses to use it. To try the app without a storage service, set `STORAGE_DRIVER="database"`: files go into PostgreSQL, up to 4 MB each, and step 4 does not apply.
 4. Allow `GET` and `PUT` from `APP_URL` in the bucket's CORS rules, including the `content-type` header. Files are uploaded straight to the bucket.
-5. Run `npm run db:deploy` as part of the build or release step.
+5. `vercel.json` applies pending migrations before each build and runs functions in `iad1`. Choose a region close to your database.
 
 On your own server, run `npm run build` and `npm start` behind a proxy that sets `X-Forwarded-For` itself. Rate limits rely on that header.
 

@@ -34,6 +34,8 @@ export async function beginUpload(actor: Actor, input: z.output<typeof beginUplo
   assertCan(actor, "library:write");
   const { uploadSize } = actor.plan.limits;
   if (input.size > uploadSize) throw new AppError("LIMIT", `Files can be up to ${formatBytes(uploadSize)} on the ${actor.plan.name} plan.`);
+  const { maxFileSize } = storage();
+  if (maxFileSize && input.size > maxFileSize) throw new AppError("LIMIT", `This installation accepts files up to ${formatBytes(maxFileSize)}.`);
   await discardAbandoned(actor.workspaceId);
   await assertCapacity(actor, input.size);
   const asset = await db.asset.create({
