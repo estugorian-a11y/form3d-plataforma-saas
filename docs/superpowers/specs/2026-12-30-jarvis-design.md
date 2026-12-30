@@ -1,6 +1,6 @@
 # Jarvis: asistente personal para Mac y iPad
 
-Estado: **pendiente de aprobación**. No se programa nada hasta entonces.
+Estado: **aprobado**. Fase 1 programada; fases 2 a 4 pendientes.
 
 ## Para qué
 
@@ -109,7 +109,7 @@ No se añade tarjeta a ningún servicio, para que no pueda haber cobros. Gemini 
 
 - **Entrada:** Google con los permisos básicos de identidad. Solo se acepta el correo de la variable `OWNER_EMAIL`, y solo si Google lo da por verificado. Cualquier otro se rechaza sin crear usuario. La app de Mac entra por el navegador del sistema y recibe un código de un solo uso, porque Google bloquea su entrada en ventanas incrustadas.
 - **Aplausos:** se analizan en el dispositivo. Dos golpes breves y de banda ancha separados entre 150 y 800 ms, con una pausa de 10 s entre activaciones. Hay calibración, sensibilidad y un interruptor. El audio de espera no se guarda ni se envía.
-- **Clima:** ubicación del dispositivo; si no la hay, la aproximada por IP; si no, una ciudad elegida.
+- **Clima:** ubicación del dispositivo; si no la hay, la ciudad elegida en Ajustes; si no, la aproximada por IP. La ciudad va antes porque es más fiable y la IP existe siempre.
 - **Memoria:** notas y datos en PostgreSQL con búsqueda de texto en español. Una pantalla permite ver, corregir, borrar y exportar todo. No guarda correos completos, solo lo que se le pida recordar o un dato breve útil, siempre visible.
 - **Pantalla:** se captura solo al pedirlo y no se conserva. Si no hay un modelo de visión gratuito adecuado, el texto se reconoce en la Mac y solo se envía ese texto.
 - **Acciones:** leer es directo. Enviar, modificar, compartir, borrar o hacer clics exige aprobar una tarjeta con el contenido y destino exactos. El servidor lo comprueba, no solo la interfaz.
@@ -138,7 +138,7 @@ Cada una tiene su plan, sus pruebas y se puede usar al terminar.
 
 - Cupos gratuitos vigentes de Groq y Composio. Las fuentes consultadas no coinciden.
 - Si Groq ofrece visión en el plan gratuito.
-- Que el vídeo oficial `pAgnJDJN4VA` permita reproducirse incrustado. Si no, se abre en YouTube.
+- Que el vídeo oficial `pAgnJDJN4VA` permita reproducirse incrustado. Si no, se abre en YouTube. Sigue sin comprobar: la cuota de consulta estaba agotada.
 - Lectura del contador de WhatsApp en la Mac.
 
 ## Lo que tendrá que hacer el propietario
